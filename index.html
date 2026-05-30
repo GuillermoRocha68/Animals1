@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mr. Rocha’s English Class: Animals</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Fredoka+One&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        jungle: {
+                            light: '#e8f5e9',
+                            DEFAULT: '#4caf50',
+                            dark: '#2e7d32',
+                            accent: '#ffb300',
+                            wood: '#795548',
+                            woodlight: '#a1887f'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Nunito', 'sans-serif'],
+                        display: ['Fredoka One', 'cursive']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #e8f5e9; background-image: radial-gradient(#c8e6c9 20%, transparent 20%), radial-gradient(#c8e6c9 20%, transparent 20%); background-position: 0 0, 25px 25px; background-size: 50px 50px; }
+        .card-container { perspective: 1000px; }
+        .card-inner { transition: transform 0.6s; transform-style: preserve-3d; }
+        .card-flipped .card-inner { transform: rotateY(180deg); }
+        .card-front, .card-back { backface-visibility: hidden; }
+        .card-back { transform: rotateY(180deg); }
+        .ws-cell { transition: all 0.2s; }
+        .ws-cell.selected { background-color: #ffb300; color: white; font-weight: bold; }
+        .ws-cell.found { background-color: #4caf50; color: white; font-weight: bold; }
+        .puzzle-piece { transition: transform 0.2s; cursor: pointer; }
+        .puzzle-piece.selected { outline: 4px solid #ffb300; z-index: 10; transform: scale(0.95); }
+        .word-chip { cursor: pointer; user-select: none; transition: transform 0.1s; }
+        .word-chip:active { transform: scale(0.95); }
+        .section-hidden { display: none; }
+    </style>
+</head>
+<body class="font-sans text-gray-800 antialiased min-h-screen pb-20">
+
+    <!-- Header & Progress -->
+    <header class="bg-jungle-dark text-white sticky top-0 z-50 shadow-md">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
+            <h1 class="font-display text-xl md:text-2xl flex items-center gap-2">
+                <i class="fa-solid fa-leaf text-jungle-accent"></i> 
+                Mr. Rocha’s English Class: Animals
+            </h1>
+            <div class="text-sm font-bold bg-jungle text-white px-3 py-1 rounded-full border border-jungle-light shadow" id="score-display">
+                Score: 0%
+            </div>
+        </div>
+        <div class="w-full bg-jungle-wood h-2">
+            <div id="progress-bar" class="bg-jungle-accent h-2 transition-all duration-500 w-0"></div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto p-4 mt-6">
+        
+        <!-- Intro Section (0) -->
+        <section id="sec-0" class="bg-white rounded-2xl shadow-xl p-6 md:p-10 border-4 border-jungle relative overflow-hidden">
+            <div class="absolute top-0 right-0 opacity-10 pointer-events-none text-9xl">
+                <i class="fa-solid fa-monkey"></i>
+            </div>
+            <h2 class="text-3xl font-display text-jungle-dark mb-4">Welcome to the Jungle!</h2>
+            <p class="mb-6 text-lg">Please enter your information to begin the adventure.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 relative z-10">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">Student Name:</label>
+                    <input type="text" id="student-name" class="w-full px-4 py-3 rounded-lg border-2 border-gray-300 focus:border-jungle-accent focus:outline-none text-lg" placeholder="Type your name...">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">Date:</label>
+                    <input type="date" id="student-date" class="w-full px-4 py-3 rounded-lg border-2 border-gray-300 focus:border-jungle-accent focus:outline-none text-lg">
+                </div>
+            </div>
+            <button onclick="nav(1)" class="w-full bg-jungle text-white font-display text-xl py-4 rounded-xl shadow-lg hover:bg-jungle-dark transition-colors relative z-10">
+                Start Adventure <i class="fa-solid fa-arrow-right ml-2"></i>
+            </button>
+        </section>
+
+        <!-- Activity 1 -->
+        <section id="sec-1" class="section-hidden bg-white rounded-2xl shadow-xl p-6 md:p-10 border-4 border-jungle">
+            <h2 class="text-2xl font-display text-jungle-dark mb-2">Activity 1: Vocabulary</h2>
+            <p class="mb-6 text-gray-600">Look at the image, listen, and repeat each vocabulary word.</p>
+            
+            <div class="flex flex-col md:flex-row gap-6 items-center">
+                <div class="w-full md:w-1/2">
+                    <img src="image1.jpg" onerror="fallbackImage(this, 'Jungle Animals')" alt="Animals" class="w-full rounded-xl shadow border-2 border-jungle-light">
+                </div>
+                <div class="w-full md:w-1/2 grid grid-cols-2 gap-3" id="act1-words">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+            
+            <div class="mt-8 border-t pt-6 text-center" id="act1-actions">
+                <button onclick="checkActivity(1)" class="bg-jungle-accent text-white font-bold py-3 px-8 rounded-lg shadow hover:bg-yellow-500 transition-colors">
+                    <i class="fa-solid fa-check"></i> I have repeated all words
+                </button>
+            </div>
+            <div id="act1-feedback" class="mt-4 text-center hidden font-bold text-jungle-dark">Great job repeating the words!</div>
+        </section>
+
+        <!-- Activity 2 -->
+        <section id="sec-2" class="section-hidden bg-white rounded-2xl shadow-xl p-6 md:p-10 border-4 border-jungle">
+            <h2 class="text-2xl font-display text-jungle-dark mb-2">Activity 2: Spelling</h2>
+            <p class="mb-6 text-gray-600">Type the correct word for each image. Check your spelling before moving to the next image.</p>
+            
+            <div class="bg-gray-50 rounded-xl p-4 border text-center">
+                <div class="font-bold text-gray-500 mb-2">Image <span id="act2-current-num">1</span> of 24</div>
+                <img id="act2-img" src="image2.jpg" onerror="fallbackImage(this, 'Animal')" alt="Animal" class="mx-auto h-48 object-cover rounded-lg shadow-md mb-6 border-2 border-white">
+                
+                <div class="flex justify-center items-center gap-3 max-w-sm mx-auto">
+                    <input type="text" id="act2-input" class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-jungle outline-none text-center text-lg uppercase" placeholder="TYPE WORD">
+                    <button id="act2-check-btn" onclick="act2CheckSpelling()" class="bg-blue-500 text-white p-3 rounded-lg hover:bg-blue-600 shadow">
+                        <i class="fa-solid fa-spell-check"></i>
+                    </button>
+                </div>
+                <div id="act2-msg" class="mt-3 font-bold h-6"></div>
+                
+                <div class="mt-6 flex justify-between">
+                    <button onclick="act2Prev()" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300 font-bold text-gray-700"><i class="fa-solid fa-chevron-left"></i> Previous</button>
+                    <button onclick="act2Next()" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300 font-bold text-gray-700">Next <i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+            </div>
+
+            <div class="mt-8 border-t pt-6 text-center" id="act2-actions">
+                <button onclick="checkActivity(2)" class="bg-jungle-accent text-white font-bold py-3 px-8 rounded-lg shadow hover:bg-yellow-500 transition-colors">
+                    <i class="fa-solid fa-check"></i> Submit Activity 2
+                </button>
+            </div>
+             <div id="act2-feedback" class="mt-4 text-center hidden font-bold"></div>
+        </section>
+
+        <!-- Activity 3 -->
+        <section id="sec-3" class="section-hidden bg-white rounded-2xl shadow-xl p-6 md:p-10 border-4 border-jungle">
+            <h2 class="text-2xl font-display text-jungle-dark mb-2">Activity 3: Memorama (Memory Game)</h2>
+            <p class="mb-6 text-gray-600">Find the matching word pairs. Complete the game in as few moves as possible!</p>
+            
+            <div class="text-center mb-4 font-bold text-jungle-dark">Moves: <span id="act3-moves">0</span></div>
+            <div id="act3-grid" class="grid grid-cols-4 md:grid-cols-5 gap-2 md:gap-4 max-w-2xl mx-auto perspective-1000">
+                <!-- Generated by JS -->
+            </div>
+
+            <div class="mt-8 border-t pt-6 text-center" id="act3-actions">
+                <button onclick="checkActivity(3)" class="bg-jungle-accent text-white font-bold py-3 px-8 rounded-lg shadow hover:bg-yellow-500 transition-colors">
+                    <i class="fa-solid fa-check"></i> Finish Game
+                </button>
+            </div>
+            <div id="act3-feedback" class="mt-4 text-center hidden font-bold"></div>
+        </section>
+
+        <!-- Activity 4 -->
+        <section id="sec-4" class="section-hidden bg-white rounded-2xl shadow-xl p-6 md:p-10 border-4 border-jungle">
+            <h2 class="text-2xl font-display text-jungle-dark mb-2">Activity 4: Reading Comprehension</h2>
+            <p class="mb-6 text-gray-600">Read the text about William and answer the questions below.</p>
+            
+            <div class="bg-orange-50 p-6 rounded-xl border border-orange-200 mb-8 font-serif text-lg leading-relaxed shadow-inner">
+                William is a young boy who loves animals. Every Saturday, he visits the big city zoo with his family. His favorite animals are the tall giraffes because they have very long necks and eat green leaves from the tops of trees. He also likes the playful monkeys. They swing from branch to branch and eat yellow bananas. William does not like the scary crocodiles. They have big teeth and hide in the dark water. One day, William wants to be a zookeeper. He wants to feed the hungry lions and bathe the heavy elephants. His sister, Emma, prefers the colorful birds and the quiet turtles. The zoo is definitely the best place in the world for William.
+            </div>
+
+            <div id="act4-questions" class="space-y-6">
+                <!-- Generated by JS -->
+            </div>
+
+            <div class="mt-8 border-t pt-6 text-center" id="act4-actions">
+                <button onclick="checkActivity(4)" class="bg-jungle-accent text-white font-bold py-3 px-8 rounded-lg shadow hover:bg-yellow-500 transition-colors">
+                    <i class="fa-solid fa-check"></i> Check Answers
+                </button>
+            </div>
+            <div id="act4-feedback" class="mt-4 text-center hidden font-bold"></div>
+        </section>
+
+        <!-- Activity 5 -->
+        <section id="sec-5" class="section-hidden bg-white rounded-2xl shadow-xl p-6 md:p-10 border-4 border-jungle">
+            <h2 class="text-2xl font-display text-jungle-dark mb-2">Activity 5: Conversation</h2>
+            <p class="mb-6 text-gray-600">Select the correct response from Bill to complete the conversation with William.</p>
+            
+            <div class="mb-6 text-center">
+                <img src="image1a.jpg" onerror="fallbackImage(this, 'William and Bill')" alt="William and Bill" class="mx-auto h-40 rounded-xl shadow border border-gray-200">
+            </div>
+
+            <div class="bg-blue-50 p-4 md:p-6 rounded-xl border border-blue-200 space-y-4" id="act5-convo">
+                <!-- Generated by JS -->
+            </div>
+
+            <div class="mt-8 border-t pt-6 text-center" id="act5-actions">
+                <button onclick="checkActivity(5)" class="bg-jungle-accent text-white font-bold py-3 px-8 rounded-lg shadow hover:bg-yellow-500 transition-colors">
+                    <i class="fa-solid fa-check"></i> Check Conversation
+                </button>
+            </div>
+            <div id="act5-feedback" class="mt-4 text-center hidden font-bold"></div>
+        </section>
+
+        <!-- Activity 6 -->
+        <section id="sec-6" class="section-hidden bg-white rounded-2xl shadow-xl p-6 md:p-10 border-4 border-jungle">
+            <h2 class="text-2xl font-display text-jungle-dark mb-2">Activity 6: Write Sentences</h2>
+            <p class="mb-6 text-gray-600">Look at the images and write a simple sentence describing what the animal is doing.</p>
+            
+            <div id="act6-items" class="space-y-6">
+                <!-- Generated by JS -->
+            </div>
+
+            <div class="mt-8 border-t pt-6 text-center" id="act6-actions">
+                <button onclick="checkActivity(6)" class="bg-jungle-accent text-white font-bold py-3 px-8 rounded-lg shadow hover:bg-yellow-500 transition-colors">
+                    <i class="fa-solid fa-check"></i> Check Sentences
+                </button>
+            </div>
+            <div id="act6-feedback" class="mt-4 text-center hidden font-bold"></div>
+        </section>
+
+        <!-- Activity 7 -->
+        <section id="sec-7" class="section-hidden bg-white rounded-2xl shadow-xl p-6 md:p-10 border-4 border-jungle">
+            <h2 class="text-2xl font-display text-jungle-dark mb-2">Activity 7: Image Puzzle</h2>
+            <p class="mb-6 text-gray-600">Click a piece, then click another to swap them. Order the pieces to form the complete image. Beat the clock!</p>
+            
+            <div class="flex justify-between items-center mb-4">
+                <div class="text-xl font-bold bg-gray-800 text-white px-4 py-2 rounded-lg">
+                    <i class="fa-regular fa-clock"></i> <span id="act7-timer">00:00</span>
+                </div>
+                <button onclick="act7Init()" id="act7-restart" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 font-bold text-sm">
+                    <i class="fa-solid fa-rotate-right"></i> Do Again
+                </button>
+            </div>
+
+            <div class="flex justify-center mb-6">
+                <div id="act7-grid" class="grid grid-cols-4 w-64 h-64 md:w-80 md:h-80 border-4 border-gray-800 bg-gray-200 relative overflow-hidden">
+                    <!-- Generated by JS -->
+                </div>
+            </div>
+
+            <div class="mt-8 border-t pt-6 text-center" id="act7-actions">
+                <button onclick="checkActivity(7)" class="bg-jungle-accent text-white font-bold py-3 px-8 rounded-lg shadow hover:bg-yellow-500 transition-colors">
+                    <i class="fa-solid fa-check"></i> Submit Puzzle
+                </button>
+            </div>
+            <div id="act7-feedback" class="mt-4 text-center hidden font-bold"></div>
+        </section>
+
+        <!-- Activity 8 -->
+        <section id="sec-8" class="section-hidden bg-white rounded-2xl shadow-xl p-6 md:p-10 border-4 border-jungle">
+            <h2 class="text-2xl font-display text-jungle-dark mb-2">Activity 8: Scrambled Sentences</h2>
+            <p class="mb-6 text-gray-600">Click the words in the correct order to form simple present tense sentences.</p>
+            
+            <div id="act8-sentences" class="space-y-8">
+                <!-- Generated by JS -->
+            </div>
+
+            <div class="mt-8 border-t pt-6 text-center" id="act8-actions">
+                <button onclick="checkActivity(8)" class="bg-jungle-accent text-white font-bold py-3 px-8 rounded-lg shadow hover:bg-yellow-500 transition-colors">
+                    <i class="fa-solid fa-check"></i> Check Sentences
+                </button>
+            </div>
+            <div id="act8-feedback" class="mt-4 text-center hidden font-bold"></div>
+        </section>
+
+        <!-- Activity 9 -->
+        <section id="sec-9" class="section-hidden bg-white rounded-2xl shadow-xl p-6 md:p-10 border-4 border-jungle">
+            <h2 class="text-2xl font-display text-jungle-dark mb-2">Activity 9: Wordsearch</h2>
+            <p class="mb-6 text-gray-600">Find 10 animals hidden in the grid. Click each letter of a word to select it.</p>
+            
+            <div class="flex flex-col md:flex-row gap-6 items-start">
+                <div class="w-full md:w-2/3 flex justify-center">
+                    <div id="act9-grid" class="grid bg-gray-800 p-1 rounded-lg gap-px shadow-inner touch-none">
+                        <!-- Generated by JS -->
+                    </div>
+                </div>
+                <div class="w-full md:w-1/3 bg-gray-50 p-4 rounded-xl border">
+                    <div class="flex justify-between items-center mb-3 border-b pb-2">
+                        <h3 class="font-bold text-gray-700">Words to Find:</h3>
+                        <button onclick="wsSelection = []; renderAct9();" class="text-xs bg-red-100 text-red-600 px-2 py-1 rounded hover:bg-red-200"><i class="fa-solid fa-eraser"></i> Clear</button>
+                    </div>
+                    <ul id="act9-wordlist" class="grid grid-cols-2 md:grid-cols-1 gap-2 font-mono text-sm text-gray-600">
+                        <!-- Generated by JS -->
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-8 border-t pt-6 text-center" id="act9-actions">
+                <button onclick="checkActivity(9)" class="bg-jungle-accent text-white font-bold py-3 px-8 rounded-lg shadow hover:bg-yellow-500 transition-colors">
+                    <i class="fa-solid fa-check"></i> Submit Wordsearch
+                </button>
+            </div>
+            <div id="act9-feedback" class="mt-4 text-center hidden font-bold"></div>
+        </section>
+
+        <!-- Activity 10 -->
+        <section id="sec-10" class="section-hidden bg-white rounded-2xl shadow-xl p-6 md:p-10 border-4 border-jungle">
+            <h2 class="text-2xl font-display text-jungle-dark mb-2">Activity 10: Self Evaluation</h2>
+            <p class="mb-6 text-gray-600">Rate your learning experience. (1 = Strongly Disagree, 5 = Strongly Agree)</p>
+            
+            <div class="bg-gray-50 p-4 rounded-xl border overflow-x-auto">
+                <table class="w-full min-w-[500px] text-left">
+                    <thead>
+                        <tr class="border-b-2 border-gray-300">
+                            <th class="py-3 px-2">Statement</th>
+                            <th class="py-3 px-2 text-center text-red-500">1</th>
+                            <th class="py-3 px-2 text-center text-orange-500">2</th>
+                            <th class="py-3 px-2 text-center text-yellow-500">3</th>
+                            <th class="py-3 px-2 text-center text-green-400">4</th>
+                            <th class="py-3 px-2 text-center text-green-600">5</th>
+                        </tr>
+                    </thead>
+                    <tbody id="act10-table">
+                        <!-- Generated by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-8 border-t pt-6 text-center" id="act10-actions">
+                <button onclick="checkActivity(10)" class="bg-jungle-accent text-white font-bold py-3 px-8 rounded-lg shadow hover:bg-yellow-500 transition-colors">
+                    <i class="fa-solid fa-check"></i> Save Evaluation
+                </button>
+            </div>
+             <div id="act10-feedback" class="mt-4 text-center hidden font-bold"></div>
+        </section>
+
+        <!-- Results Section -->
+        <section id="sec-11" class="section-hidden bg-white rounded-2xl shadow-xl p-6 md:p-10 border-4 border-blue-500 relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 text-[15rem] opacity-5 pointer-events-none">
+                <i class="fa-solid fa-trophy"></i>
+            </div>
+            
+            <h2 class="text-3xl font-display text-blue-800 mb-2 text-center" id="results-title">Great Job, [Name]!</h2>
+            <p class="text-center text-gray-600 mb-8" id="results-date">Date: [Date]</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 relative z-10">
+                <div class="bg-blue-50 rounded-xl p-6 text-center border border-blue-200">
+                    <div class="text-sm font-bold text-gray-500 uppercase">Overall Score</div>
+                    <div class="text-4xl font-display text-blue-600 mt-2" id="res-overall">0%</div>
+                </div>
+                <div class="bg-green-50 rounded-xl p-6 text-center border border-green-200 md:col-span-2">
+                    <canvas id="scoreChart" class="w-full max-h-48"></canvas>
+                </div>
+            </div>
+
+            <h3 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2"><i class="fa-solid fa-lightbulb text-yellow-500"></i> Feedback & 8 Recommendations</h3>
+            <ul class="space-y-3 mb-8" id="res-recs">
+                <!-- Generated by JS -->
+            </ul>
+
+            <h3 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2"><i class="fa-solid fa-list-check text-blue-500"></i> Detailed Activity Results</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3" id="res-details">
+                <!-- Generated by JS -->
+            </div>
+
+            <div class="mt-10 text-center relative z-10">
+                <button onclick="location.reload()" class="bg-gray-800 text-white font-bold py-3 px-8 rounded-lg shadow hover:bg-gray-900 transition-colors">
+                    <i class="fa-solid fa-rotate"></i> Start Over
+                </button>
+            </div>
+        </section>
+
+        <!-- Navigation Buttons -->
+        <div id="nav-buttons" class="mt-8 flex justify-between items-center section-hidden">
+            <button id="btn-prev" onclick="navPrev()" class="bg-jungle-wood text-white font-bold py-3 px-6 rounded-lg shadow hover:bg-jungle-woodlight transition-colors">
+                <i class="fa-solid fa-arrow-left mr-2"></i> Back
+            </button>
+            
+            <button id="btn-submit" onclick="nav(11)" class="hidden bg-blue-600 text-white font-display text-xl py-3 px-10 rounded-xl shadow-lg hover:bg-blue-700 transition-all transform hover:scale-105 border-2 border-white">
+                Submit All <i class="fa-solid fa-paper-plane ml-2"></i>
+            </button>
+
+            <button id="btn-next" onclick="navNext()" class="bg-jungle-wood text-white font-bold py-3 px-6 rounded-lg shadow hover:bg-jungle-woodlight transition-colors">
+                Next <i class="fa-solid fa-arrow-right ml-2"></i>
+            </button>
+        </div>
+
+    </main>
+
+    <script>
+        // --- STATE ---
+        const totalSections = 11;
+        let currentSec = 0;
+        let userData = { name: '', date: '' };
+        
+        let scores = {
+            1: { done: false, score: 0, max: 1 },
+            2: { done: false, score: 0, max: 24, userAnswers: [] },
+            3: { done: false, score: 0, max: 10, moves: 0 },
+            4: { done: false, score: 0, max: 6 },
+            5: { done: false, score: 0, max: 7 },
+            6: { done: false, score: 0, max: 7 },
+            7: { done: false, score: 0, max: 1, time: 0 },
+            8: { done: false, score: 0, max: 8 },
+            9: { done: false, score: 0, max: 10 },
+            10: { done: false, score: 0, max: 5 } // Participation
+        };
+
+        // --- UTILS ---
+        function fallbackImage(img, text) {
+            img.onerror = null; // Prevent infinite loop
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="100%" height="100%" fill="#c8e6c9"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#2e7d32">[ ${text} ]</text></svg>`;
+            img.src = 'data:image/svg+xml;base64,' + btoa(svg);
+        }
+
+        function speak(text) {
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'en-US';
+            window.speechSynthesis.speak(msg);
+        }
+
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function updateScoreDisplay() {
+            let totalGot = 0;
+            let totalMax = 0;
+            for(let i=1; i<=10; i++){
+                if(scores[i].done){
+                    totalGot += scores[i].score;
+                    totalMax += scores[i].max;
+                }
+            }
+            let pct = totalMax === 0 ? 0 : Math.round((totalGot / totalMax) * 100);
+            document.getElementById('score-display').innerText = `Score: ${pct}%`;
+        }
+
+        function lockSection(sec) {
+            scores[sec].done = true;
+            document.getElementById(`act${sec}-actions`).classList.add('hidden');
+            const feedback = document.getElementById(`act${sec}-feedback`);
+            feedback.classList.remove('hidden');
+            let pct = Math.round((scores[sec].score / scores[sec].max) * 100);
+            
+            if(pct >= 80) {
+                feedback.className = "mt-4 text-center font-bold text-green-600 bg-green-100 p-3 rounded-lg";
+                feedback.innerHTML = `<i class="fa-solid fa-star"></i> Excellent! Score: ${scores[sec].score}/${scores[sec].max} (${pct}%)`;
+            } else if(pct >= 50) {
+                feedback.className = "mt-4 text-center font-bold text-yellow-600 bg-yellow-100 p-3 rounded-lg";
+                feedback.innerHTML = `<i class="fa-solid fa-thumbs-up"></i> Good effort. Score: ${scores[sec].score}/${scores[sec].max} (${pct}%)`;
+            } else {
+                feedback.className = "mt-4 text-center font-bold text-red-600 bg-red-100 p-3 rounded-lg";
+                feedback.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> Keep practicing. Score: ${scores[sec].score}/${scores[sec].max} (${pct}%)`;
+            }
+            updateScoreDisplay();
+        }
+
+        // --- NAVIGATION ---
+        function nav(sec) {
+            if (sec === 1 && currentSec === 0) {
+                let n = document.getElementById('student-name').value.trim();
+                let d = document.getElementById('student-date').value;
+                if(!n || !d) { alert("Please enter your name and date."); return; }
+                userData.name = n;
+                userData.date = d;
+                document.getElementById('nav-buttons').classList.remove('section-hidden');
+            }
+
+            document.querySelectorAll('section').forEach(el => el.classList.add('section-hidden'));
+            document.getElementById('sec-' + sec).classList.remove('section-hidden');
+            currentSec = sec;
+
+            // Update Progress Bar
+            let progress = (sec / totalSections) * 100;
+            if(sec===0) progress = 0;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+
+            // Buttons logic
+            document.getElementById('btn-prev').classList.toggle('invisible', sec === 1);
+            if(sec >= 10) {
+                document.getElementById('btn-next').classList.add('hidden');
+                document.getElementById('btn-submit').classList.remove('hidden');
+            } else {
+                document.getElementById('btn-next').classList.remove('hidden');
+                document.getElementById('btn-submit').classList.add('hidden');
+            }
+
+            if(sec === 11) {
+                document.getElementById('nav-buttons').classList.add('hidden');
+                generateResults();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function navPrev() { if(currentSec > 1) nav(currentSec - 1); }
+        function navNext() { if(currentSec < 10) nav(currentSec + 1); }
+
+
+        // --- ACTIVITY INITS & CHECKS ---
+
+        // Act 1
+        const vocabList = ['Lion', 'Tiger', 'Elephant', 'Monkey', 'Giraffe', 'Zebra', 'Snake', 'Rhino', 'Crocodile', 'Bear'];
+        function initAct1() {
+            const container = document.getElementById('act1-words');
+            vocabList.forEach(word => {
+                container.innerHTML += `
+                    <div class="bg-gray-100 rounded p-2 flex justify-between items-center border">
+                        <span class="font-bold text-gray-700">${word}</span>
+                        <button onclick="speak('${word}')" class="text-blue-500 hover:text-blue-700 p-2"><i class="fa-solid fa-volume-high"></i></button>
+                    </div>`;
+            });
+        }
+
+        // Act 2
+        const act2Animals = ['dog', 'cat', 'cow', 'horse', 'sheep', 'goat', 'pig', 'chicken', 'duck', 'rabbit', 'elephant', 'lion', 'tiger', 'bear', 'wolf', 'fox', 'deer', 'monkey', 'giraffe', 'zebra', 'kangaroo', 'dolphin', 'whale', 'turtle'];
+        let act2Current = 0;
+        let act2Status = new Array(24).fill(null); // null, true, false
+        function renderAct2() {
+            document.getElementById('act2-current-num').innerText = act2Current + 1;
+            document.getElementById('act2-img').src = `image${act2Current + 2}.jpg`; // 2 to 25
+            
+            const inp = document.getElementById('act2-input');
+            const btn = document.getElementById('act2-check-btn');
+            const msg = document.getElementById('act2-msg');
+            
+            inp.value = '';
+            msg.innerText = '';
+            
+            if(act2Status[act2Current] !== null || scores[2].done) {
+                inp.disabled = true;
+                btn.disabled = true;
+                inp.value = act2Status[act2Current]?.ans || '';
+                if(act2Status[act2Current]?.correct) {
+                    inp.classList.add('border-green-500', 'bg-green-50');
+                    msg.innerHTML = '<span class="text-green-600"><i class="fa-solid fa-check"></i> Correct!</span>';
+                } else {
+                    inp.classList.add('border-red-500', 'bg-red-50');
+                    msg.innerHTML = `<span class="text-red-600"><i class="fa-solid fa-xmark"></i> Incorrect. It is ${act2Animals[act2Current]}</span>`;
+                }
+            } else {
+                inp.disabled = false;
+                btn.disabled = false;
+                inp.className = "w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-jungle outline-none text-center text-lg uppercase";
+            }
+        }
+        function act2CheckSpelling() {
+            if(scores[2].done) return;
+            const inp = document.getElementById('act2-input');
+            const val = inp.value.trim().toLowerCase();
+            const correct = act2Animals[act2Current].toLowerCase();
+            
+            if(val === '') return;
+            
+            const isCorrect = val === correct;
+            act2Status[act2Current] = { ans: inp.value, correct: isCorrect };
+            if(isCorrect) scores[2].score++;
+            
+            renderAct2();
+        }
+        function act2Prev() { if(act2Current > 0) { act2Current--; renderAct2(); } }
+        function act2Next() { if(act2Current < 23) { act2Current++; renderAct2(); } }
+
+        // Act 3: Memorama
+        let act3Cards = [];
+        let act3Flipped = [];
+        let act3Matched = 0;
+        let act3Locked = false;
+        function initAct3() {
+            let words = ['Lion', 'Tiger', 'Monkey', 'Zebra', 'Snake', 'Bear', 'Wolf', 'Frog', 'Bird', 'Fish'];
+            let deck = [...words, ...words];
+            act3Cards = shuffle(deck).map((w, i) => ({ id: i, word: w, matched: false }));
+            renderAct3();
+        }
+        function renderAct3() {
+            const grid = document.getElementById('act3-grid');
+            grid.innerHTML = '';
+            act3Cards.forEach((c, i) => {
+                grid.innerHTML += `
+                    <div class="card-container h-24 md:h-32 cursor-pointer" onclick="act3Flip(${i})">
+                        <div class="card-inner w-full h-full relative ${act3Flipped.includes(i) || c.matched ? 'card-flipped' : ''}">
+                            <div class="card-front absolute w-full h-full bg-jungle text-white rounded-lg flex items-center justify-center border-2 border-jungle-dark shadow-md text-2xl">
+                                <i class="fa-solid fa-leaf"></i>
+                            </div>
+                            <div class="card-back absolute w-full h-full bg-white text-jungle-dark rounded-lg flex items-center justify-center border-2 border-jungle font-bold text-sm md:text-lg shadow-md">
+                                ${c.word}
+                            </div>
+                        </div>
+                    </div>`;
+            });
+            document.getElementById('act3-moves').innerText = scores[3].moves;
+        }
+        function act3Flip(idx) {
+            if(scores[3].done || act3Locked || act3Cards[idx].matched || act3Flipped.includes(idx)) return;
+            
+            act3Flipped.push(idx);
+            renderAct3();
+            
+            if(act3Flipped.length === 2) {
+                act3Locked = true;
+                scores[3].moves++;
+                let i1 = act3Flipped[0], i2 = act3Flipped[1];
+                if(act3Cards[i1].word === act3Cards[i2].word) {
+                    act3Cards[i1].matched = true;
+                    act3Cards[i2].matched = true;
+                    act3Matched++;
+                    act3Flipped = [];
+                    act3Locked = false;
+                    renderAct3();
+                } else {
+                    setTimeout(() => {
+                        act3Flipped = [];
+                        act3Locked = false;
+                        renderAct3();
+                    }, 1000);
+                }
+            }
+        }
+
+        // Act 4: Reading
+        const act4Q = [
+            { q: "Where does William go on Saturdays?", a: "The zoo", opt: ["The park", "The zoo", "The school", "The beach"] },
+            { q: "Why does William like giraffes?", a: "They have long necks", opt: ["They are scary", "They have big teeth", "They run fast", "They have long necks"] },
+            { q: "What do the monkeys eat?", a: "Yellow bananas", opt: ["Green leaves", "Red apples", "Yellow bananas", "Fish"] },
+            { q: "Which animal does William NOT like?", a: "Crocodiles", opt: ["Monkeys", "Lions", "Crocodiles", "Turtles"] },
+            { q: "What does William want to be when he grows up?", a: "A zookeeper", opt: ["A teacher", "A doctor", "A pilot", "A zookeeper"] },
+            { q: "What animals does his sister Emma prefer?", a: "Birds and turtles", opt: ["Lions and elephants", "Birds and turtles", "Monkeys and giraffes", "Snakes and frogs"] }
+        ];
+        function initAct4() {
+            const container = document.getElementById('act4-questions');
+            act4Q.forEach((item, index) => {
+                let options = shuffle([...item.opt]);
+                let html = `<div class="mb-4"><p class="font-bold mb-2">${index + 1}. ${item.q}</p><div class="grid grid-cols-1 md:grid-cols-2 gap-2">`;
+                options.forEach(opt => {
+                    html += `<label class="flex items-center gap-2 p-2 border rounded hover:bg-gray-50 cursor-pointer">
+                        <input type="radio" name="act4-q${index}" value="${opt}"> ${opt}
+                    </label>`;
+                });
+                html += `</div></div>`;
+                container.innerHTML += html;
+            });
+        }
+
+        // Act 5: Conversation
+        const act5W = [
+            "Hello Bill! Did you go to the zoo yesterday?",
+            "What was your favorite animal there?",
+            "Did you see the lions? They are very loud.",
+            "I love monkeys. They are very funny when they play.",
+            "Did you go to the reptile house?",
+            "What animal do you want to see next time?",
+            "Let's go together next week!"
+        ];
+        const act5B = [
+            "Hi William! Yes, I went with my parents. It was great.",
+            "I really liked the big elephants. They are so smart.",
+            "Yes, I saw them sleeping in the sun.",
+            "Me too! They were eating bananas and jumping around.",
+            "No, I don't like snakes. They scare me!",
+            "I want to see the penguins. They swim so fast.",
+            "That sounds like a wonderful idea!"
+        ];
+        function initAct5() {
+            const container = document.getElementById('act5-convo');
+            const shuffledB = shuffle([...act5B]);
+            
+            for(let i=0; i<7; i++) {
+                let opts = `<option value="">-- Select Bill's Answer --</option>`;
+                shuffledB.forEach(b => { opts += `<option value="${b}">${b}</option>`; });
+                
+                container.innerHTML += `
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold flex-shrink-0">W</div>
+                        <div class="bg-white p-3 rounded-lg shadow-sm border flex-grow">${act5W[i]}</div>
+                    </div>
+                    <div class="flex items-start gap-3 flex-row-reverse">
+                        <div class="w-8 h-8 rounded-full bg-green-500 text-white flex items-center justify-center font-bold flex-shrink-0">B</div>
+                        <div class="flex-grow">
+                            <select id="act5-sel${i}" class="w-full p-3 rounded-lg shadow-sm border border-gray-300 focus:border-jungle outline-none text-gray-700 bg-white">
+                                ${opts}
+                            </select>
+                        </div>
+                    </div>`;
+            }
+        }
+
+        // Act 6: Write Sentences
+        const act6Data = [
+            { img: 2 },
+            { img: 3 },
+            { img: 4 },
+            { img: 5 },
+            { img: 6 },
+            { img: 7 },
+            { img: 8 }
+        ];
+        function initAct6() {
+            const container = document.getElementById('act6-items');
+            act6Data.forEach((d, i) => {
+                container.innerHTML += `
+                    <div class="flex flex-col md:flex-row gap-4 items-center bg-gray-50 p-4 rounded-xl border">
+                        <div class="h-32 w-48 flex-shrink-0 bg-white rounded shadow flex items-center justify-center p-1 border">
+                            <img src="image${d.img}.jpg" onerror="fallbackImage(this, 'Image ${d.img}')" class="max-h-full max-w-full object-contain">
+                        </div>
+                        <div class="flex-grow w-full">
+                            <input type="text" id="act6-inp${i}" class="w-full p-2 border border-gray-300 rounded focus:border-jungle outline-none text-lg" placeholder="Type sentence here...">
+                            <div id="act6-res${i}" class="text-sm font-bold mt-1"></div>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        // Act 7: Image Puzzle
+        let act7Order = [];
+        let act7Selected = null;
+        let act7Timer = null;
+        let act7Time = 0;
+        function initAct7() {
+            act7Order = [...Array(16).keys()];
+            act7Order = shuffle(act7Order);
+            act7Time = 0;
+            document.getElementById('act7-timer').innerText = "00:00";
+            if(act7Timer) clearInterval(act7Timer);
+            act7Timer = setInterval(() => {
+                if(!scores[7].done) {
+                    act7Time++;
+                    let m = String(Math.floor(act7Time / 60)).padStart(2, '0');
+                    let s = String(act7Time % 60).padStart(2, '0');
+                    document.getElementById('act7-timer').innerText = `${m}:${s}`;
+                }
+            }, 1000);
+            renderAct7();
+        }
+        function renderAct7() {
+            const grid = document.getElementById('act7-grid');
+            grid.innerHTML = '';
+            act7Order.forEach((val, index) => {
+                let x = (val % 4) * 33.333;
+                let y = Math.floor(val / 4) * 33.333;
+                grid.innerHTML += `
+                    <div class="puzzle-piece border border-gray-400 ${act7Selected === index ? 'selected' : ''}" 
+                         onclick="act7Click(${index})"
+                         style="background-image: url('image8.jpg'); background-size: 400% 400%; background-position: ${x}% ${y}%; background-color: #a5d6a7;">
+                         <!-- Add pseudo element for text fallback if no image -->
+                         <div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:rgba(0,0,0,0.1); font-size:10px;">${val}</div>
+                    </div>`;
+            });
+            checkAct7Win();
+        }
+        function act7Click(index) {
+            if(scores[7].done) return;
+            if(act7Selected === null) {
+                act7Selected = index;
+            } else {
+                // Swap
+                let temp = act7Order[act7Selected];
+                act7Order[act7Selected] = act7Order[index];
+                act7Order[index] = temp;
+                act7Selected = null;
+            }
+            renderAct7();
+        }
+        function checkAct7Win() {
+            let win = true;
+            for(let i=0; i<16; i++) { if(act7Order[i] !== i) win = false; }
+            if(win && act7Time > 0 && !scores[7].done) {
+                scores[7].score = 1;
+                scores[7].time = act7Time;
+                checkActivity(7); // Auto trigger check
+            }
+        }
+        function act7Init() { if(!scores[7].done) initAct7(); }
+
+        // Act 8: Scrambled Sentences
+        const act8Sentences = [
+            "The brown monkey eats a banana.",
+            "The big elephant drinks cold water.",
+            "The fast cheetah runs very quickly.",
+            "The tall giraffe eats green leaves.",
+            "The green crocodile hides in the river.",
+            "The small frog jumps on the rock.",
+            "The colorful bird flies in the sky.",
+            "The yellow lion sleeps under the tree."
+        ];
+        let act8State = [];
+        function initAct8() {
+            const container = document.getElementById('act8-sentences');
+            act8State = act8Sentences.map(s => {
+                let words = s.replace('.', '').split(' ');
+                let shuf = shuffle([...words]);
+                return { original: s, words: shuf, current: [], pool: shuf };
+            });
+            renderAct8();
+        }
+        function renderAct8() {
+            const container = document.getElementById('act8-sentences');
+            container.innerHTML = '';
+            act8State.forEach((st, i) => {
+                let poolHTML = st.pool.map((w, j) => `<span class="word-chip bg-blue-100 border border-blue-300 text-blue-800 px-3 py-1 rounded shadow-sm" onclick="act8Move(${i}, 'pool', ${j})">${w}</span>`).join(' ');
+                let currHTML = st.current.map((w, j) => `<span class="word-chip bg-green-100 border border-green-300 text-green-800 px-3 py-1 rounded shadow-sm" onclick="act8Move(${i}, 'curr', ${j})">${w}</span>`).join(' ');
+                
+                container.innerHTML += `
+                    <div class="bg-gray-50 p-4 rounded-xl border">
+                        <div class="flex justify-between mb-2">
+                            <span class="font-bold text-gray-500">Sentence ${i+1}</span>
+                            <button onclick="speak('${st.original}')" class="text-blue-500 hover:text-blue-700" title="Listen"><i class="fa-solid fa-volume-high"></i></button>
+                        </div>
+                        <div class="min-h-[40px] p-2 bg-white border-2 border-dashed border-gray-300 rounded mb-3 flex flex-wrap gap-2 items-center" id="act8-ans${i}">
+                            ${currHTML.length ? currHTML : '<span class="text-gray-400 text-sm italic">Click words below to build sentence...</span>'}
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            ${poolHTML}
+                        </div>
+                        <div id="act8-res${i}" class="text-sm font-bold mt-2"></div>
+                    </div>`;
+            });
+        }
+        function act8Move(sentenceIdx, from, wordIdx) {
+            if(scores[8].done) return;
+            let st = act8State[sentenceIdx];
+            if(from === 'pool') {
+                let w = st.pool.splice(wordIdx, 1)[0];
+                st.current.push(w);
+            } else {
+                let w = st.current.splice(wordIdx, 1)[0];
+                st.pool.push(w);
+            }
+            renderAct8();
+        }
+
+        // Act 9: Wordsearch
+        const wsWords = ['LION', 'TIGER', 'MONKEY', 'GIRAFFE', 'ZEBRA', 'SNAKE', 'HIPPO', 'BEAR', 'WOLF', 'DEER'];
+        const wsSize = 12;
+        let wsGrid = [];
+        let wsFound = [];
+        let wsSelection = [];
+        
+        function initAct9() {
+            // Generate empty grid
+            for(let r=0; r<wsSize; r++) {
+                wsGrid[r] = [];
+                for(let c=0; c<wsSize; c++) {
+                    wsGrid[r][c] = '';
+                }
+            }
+
+            // The 8 possible directions for word placement
+            const dirs = [
+                [0, 1],   // Left to Right
+                [1, 0],   // Top to Bottom
+                [1, 1],   // Diagonal Down-Right
+                [1, -1],  // Diagonal Down-Left
+                [0, -1],  // Right to Left
+                [-1, 0],  // Bottom to Top
+                [-1, -1], // Diagonal Up-Left
+                [-1, 1]   // Diagonal Up-Right
+            ];
+
+            // Dynamically place words in random directions
+            wsWords.forEach(word => {
+                let placed = false;
+                let attempts = 0;
+                while (!placed && attempts < 500) {
+                    attempts++;
+                    let dir = dirs[Math.floor(Math.random() * dirs.length)];
+                    let dr = dir[0];
+                    let dc = dir[1];
+                    let r = Math.floor(Math.random() * wsSize);
+                    let c = Math.floor(Math.random() * wsSize);
+                    
+                    let endR = r + dr * (word.length - 1);
+                    let endC = c + dc * (word.length - 1);
+                    
+                    // Check if word fits within the grid boundaries
+                    if (endR >= 0 && endR < wsSize && endC >= 0 && endC < wsSize) {
+                        let canPlace = true;
+                        // Check for overlapping character conflicts
+                        for (let i = 0; i < word.length; i++) {
+                            let currR = r + dr * i;
+                            let currC = c + dc * i;
+                            if (wsGrid[currR][currC] !== '' && wsGrid[currR][currC] !== word[i]) {
+                                canPlace = false;
+                                break;
+                            }
+                        }
+                        // Place the word if no conflicts
+                        if (canPlace) {
+                            for (let i = 0; i < word.length; i++) {
+                                wsGrid[r + dr * i][c + dc * i] = word[i];
+                            }
+                            placed = true;
+                        }
+                    }
+                }
+            });
+
+            // Fill the remaining empty spaces with random uppercase letters
+            const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            for(let r=0; r<wsSize; r++) {
+                for(let c=0; c<wsSize; c++) {
+                    if (wsGrid[r][c] === '') {
+                        wsGrid[r][c] = letters.charAt(Math.floor(Math.random() * letters.length));
+                    }
+                }
+            }
+
+            renderAct9();
+            
+            const list = document.getElementById('act9-wordlist');
+            list.innerHTML = '';
+            wsWords.forEach(w => {
+                list.innerHTML += `<li id="ws-w-${w}" class="flex items-center gap-2"><i class="fa-regular fa-circle text-gray-400"></i> ${w}</li>`;
+            });
+        }
+        
+        function renderAct9() {
+            const container = document.getElementById('act9-grid');
+            container.style.gridTemplateColumns = `repeat(${wsSize}, minmax(0, 1fr))`;
+            container.innerHTML = '';
+            for(let r=0; r<wsSize; r++) {
+                for(let c=0; c<wsSize; c++) {
+                    let id = `ws-${r}-${c}`;
+                    let isFound = wsFound.some(p => p.r === r && p.c === c);
+                    let isSel = wsSelection.some(p => p.r === r && p.c === c);
+                    let cls = isFound ? 'found' : (isSel ? 'selected' : 'bg-white text-gray-800');
+                    container.innerHTML += `<div id="${id}" onclick="act9Click(${r},${c})" class="ws-cell ${cls} flex items-center justify-center font-bold text-sm md:text-base cursor-pointer aspect-square hover:bg-yellow-200 select-none">${wsGrid[r][c]}</div>`;
+                }
+            }
+        }
+        
+        function act9Click(r, c) {
+            if(scores[9].done) return;
+            
+            // Prevent toggling already found letters
+            if(wsFound.some(p => p.r === r && p.c === c)) return;
+
+            // Toggle letter selection
+            let selIdx = wsSelection.findIndex(p => p.r === r && p.c === c);
+            if(selIdx !== -1) {
+                wsSelection.splice(selIdx, 1);
+            } else {
+                wsSelection.push({r, c});
+            }
+            
+            // Check if current selection forms a word
+            let wordFormed = wsSelection.map(p => wsGrid[p.r][p.c]).join('');
+            let revWord = wordFormed.split('').reverse().join('');
+            
+            let matchedWord = null;
+            if (wsWords.includes(wordFormed)) matchedWord = wordFormed;
+            else if (wsWords.includes(revWord)) matchedWord = revWord;
+            
+            if (matchedWord) {
+                // Ensure selection is a straight continuous line
+                let isValidLine = true;
+                if(wsSelection.length > 1) {
+                    let dr = Math.sign(wsSelection[1].r - wsSelection[0].r);
+                    let dc = Math.sign(wsSelection[1].c - wsSelection[0].c);
+                    for(let i=0; i<wsSelection.length-1; i++) {
+                        if(wsSelection[i+1].r - wsSelection[i].r !== dr || wsSelection[i+1].c - wsSelection[i].c !== dc) {
+                            isValidLine = false;
+                            break;
+                        }
+                    }
+                }
+                
+                if (isValidLine) {
+                    wsFound.push(...wsSelection);
+                    markWsWord(matchedWord);
+                    wsSelection = [];
+                }
+            }
+            
+            renderAct9();
+        }
+        
+        function markWsWord(w) {
+            let el = document.getElementById(`ws-w-${w}`);
+            if(el) {
+                el.classList.add('text-green-600', 'line-through');
+                el.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${w}`;
+            }
+        }
+
+        // Act 10: Likert
+        const act10Q = [
+            "I learned new animal vocabulary today.",
+            "The reading activity was easy to understand.",
+            "I enjoyed the games (Memorama, Puzzle).",
+            "The activities helped me practice English.",
+            "I feel confident about this topic."
+        ];
+        function initAct10() {
+            const tbody = document.getElementById('act10-table');
+            act10Q.forEach((q, i) => {
+                let td = `<td class="py-3 px-2 border-b text-gray-700">${q}</td>`;
+                for(let v=1; v<=5; v++) {
+                    td += `<td class="py-3 px-2 border-b text-center"><input type="radio" name="act10-q${i}" value="${v}" class="w-5 h-5 text-jungle focus:ring-jungle cursor-pointer"></td>`;
+                }
+                tbody.innerHTML += `<tr>${td}</tr>`;
+            });
+        }
+
+
+        // --- CHECKING LOGIC ---
+        function checkActivity(sec) {
+            if(scores[sec].done) return;
+            
+            if(sec === 1) {
+                scores[1].score = 1;
+                lockSection(1);
+            }
+            else if(sec === 2) {
+                // Score is updated live in act2CheckSpelling
+                let answered = 0;
+                act2Status.forEach(s => { if(s!==null) answered++; });
+                if(answered < 24 && !confirm("You haven't checked all images. Submit anyway?")) return;
+                lockSection(2);
+            }
+            else if(sec === 3) {
+                scores[3].score = act3Matched; // max 10
+                if(act3Matched < 10 && !confirm("Game not finished. Submit anyway?")) return;
+                lockSection(3);
+            }
+            else if(sec === 4) {
+                let score = 0;
+                act4Q.forEach((item, i) => {
+                    let sel = document.querySelector(`input[name="act4-q${i}"]:checked`);
+                    let labels = document.querySelectorAll(`input[name="act4-q${i}"]`);
+                    labels.forEach(r => {
+                        r.disabled = true;
+                        let parent = r.parentElement;
+                        if(r.value === item.a) { parent.classList.add('bg-green-100', 'border-green-500', 'text-green-800'); }
+                        else if(r.checked && r.value !== item.a) { parent.classList.add('bg-red-100', 'border-red-500', 'text-red-800', 'line-through'); }
+                    });
+                    if(sel && sel.value === item.a) score++;
+                });
+                scores[4].score = score;
+                lockSection(4);
+            }
+            else if(sec === 5) {
+                let score = 0;
+                for(let i=0; i<7; i++) {
+                    let sel = document.getElementById(`act5-sel${i}`);
+                    sel.disabled = true;
+                    if(sel.value === act5B[i]) {
+                        score++;
+                        sel.classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+                    } else {
+                        sel.classList.add('bg-red-100', 'border-red-500', 'text-red-800');
+                        // Show correct beneath
+                        sel.insertAdjacentHTML('afterend', `<div class="text-xs text-red-600 mt-1 font-bold">Correct: ${act5B[i]}</div>`);
+                    }
+                }
+                scores[5].score = score;
+                lockSection(5);
+            }
+            else if(sec === 6) {
+                let score = 0;
+                act6Data.forEach((d, i) => {
+                    let inp = document.getElementById(`act6-inp${i}`);
+                    let res = document.getElementById(`act6-res${i}`);
+                    let val = inp.value.trim().toLowerCase();
+                    inp.disabled = true;
+                    
+                    if(val.length > 3) {
+                        score++;
+                        inp.classList.add('border-green-500', 'bg-green-50');
+                        res.innerHTML = '<span class="text-green-600"><i class="fa-solid fa-check"></i> Good sentence!</span>';
+                    } else {
+                        inp.classList.add('border-red-500', 'bg-red-50');
+                        res.innerHTML = `<span class="text-red-600"><i class="fa-solid fa-xmark"></i> Needs improvement. Please write a complete sentence.</span>`;
+                    }
+                });
+                scores[6].score = score;
+                lockSection(6);
+            }
+            else if(sec === 7) {
+                clearInterval(act7Timer);
+                // Score set in checkAct7Win
+                lockSection(7);
+            }
+            else if(sec === 8) {
+                let score = 0;
+                act8State.forEach((st, i) => {
+                    let ansStr = st.current.join(' ') + '.';
+                    let res = document.getElementById(`act8-res${i}`);
+                    document.getElementById(`act8-ans${i}`).classList.add('bg-gray-100'); // Disable visual
+                    if(ansStr === st.original) {
+                        score++;
+                        res.innerHTML = '<span class="text-green-600"><i class="fa-solid fa-check"></i> Correct!</span>';
+                    } else {
+                        res.innerHTML = `<span class="text-red-600"><i class="fa-solid fa-xmark"></i> Correct: ${st.original}</span>`;
+                    }
+                });
+                scores[8].score = score;
+                lockSection(8);
+            }
+            else if(sec === 9) {
+                let foundWords = document.querySelectorAll('#act9-wordlist .line-through').length;
+                scores[9].score = foundWords; // max 10
+                lockSection(9);
+            }
+            else if(sec === 10) {
+                let filled = 0;
+                act10Q.forEach((q, i) => {
+                    let sel = document.querySelector(`input[name="act10-q${i}"]:checked`);
+                    if(sel) filled++;
+                    document.querySelectorAll(`input[name="act10-q${i}"]`).forEach(r => r.disabled = true);
+                });
+                scores[10].score = filled; // just completion
+                lockSection(10);
+            }
+        }
+
+
+        // --- RESULTS GENERATION ---
+        function generateResults() {
+            document.getElementById('results-title').innerText = `Great Job, ${userData.name}!`;
+            document.getElementById('results-date').innerText = `Date: ${userData.date}`;
+            
+            // Ensure all sections are "done" to get final score even if skipped
+            for(let i=1; i<=10; i++) { if(!scores[i].done) checkActivity(i); }
+
+            let totalGot = 0;
+            let totalMax = 0;
+            let actPcts = [];
+            let labels = [];
+            
+            const detailContainer = document.getElementById('res-details');
+            detailContainer.innerHTML = '';
+
+            for(let i=1; i<=9; i++) { // Excluding Likert from academic score
+                totalGot += scores[i].score;
+                totalMax += scores[i].max;
+                let pct = scores[i].max === 0 ? 0 : Math.round((scores[i].score / scores[i].max) * 100);
+                actPcts.push(pct);
+                labels.push(`Act ${i}`);
+                
+                let color = pct >= 80 ? 'text-green-600' : (pct >= 50 ? 'text-yellow-600' : 'text-red-600');
+                detailContainer.innerHTML += `
+                    <div class="bg-gray-50 border p-3 rounded text-center">
+                        <div class="text-xs text-gray-500 font-bold uppercase mb-1">Act ${i}</div>
+                        <div class="text-xl font-bold ${color}">${pct}%</div>
+                        <div class="text-xs text-gray-400 mt-1">${scores[i].score}/${scores[i].max}</div>
+                    </div>`;
+            }
+
+            let finalPct = Math.round((totalGot / totalMax) * 100);
+            document.getElementById('res-overall').innerText = `${finalPct}%`;
+
+            // Recommendations logic
+            let recs = [];
+            if(finalPct >= 90) recs.push("🏆 Amazing overall performance! You have a great vocabulary.");
+            else if(finalPct >= 70) recs.push("👍 Good job overall. A little review will make you an expert.");
+            else recs.push("📚 Keep practicing! Focus on reviewing the vocabulary daily.");
+
+            if(actPcts[1] < 70) recs.push("✏️ Spelling: Write each animal name 3 times to improve spelling accuracy.");
+            if(actPcts[2] < 70) recs.push("🧠 Memory: Play memory games to associate images with words faster.");
+            if(actPcts[3] < 70) recs.push("📖 Reading: Read short stories about animals to improve comprehension.");
+            if(actPcts[4] < 70) recs.push("🗣️ Conversation: Practice reading conversations out loud to understand context.");
+            if(actPcts[5] < 70) recs.push("✍️ Sentences: Practice writing one sentence a day using a new verb.");
+            if(actPcts[7] < 70) recs.push("🧩 Grammar: Review English sentence structure (Subject + Verb + Object).");
+            if(actPcts[8] < 70) recs.push("🔍 Vocabulary: Word searches are great for pattern recognition. Try finding words in magazines.");
+            
+            while(recs.length < 8) {
+                const generic = [
+                    "🎧 Listen to English songs about animals.",
+                    "📺 Watch a short nature documentary in English.",
+                    "🗣️ Try to name the animals you see when visiting a park or zoo.",
+                    " flashcards with pictures and words.",
+                    "🗣️ Ask a friend to quiz you on animal names."
+                ];
+                let rnd = generic[Math.floor(Math.random() * generic.length)];
+                if(!recs.includes(rnd)) recs.push(rnd);
+            }
+
+            const recList = document.getElementById('res-recs');
+            recList.innerHTML = '';
+            recs.slice(0,8).forEach(r => {
+                recList.innerHTML += `<li class="flex items-start gap-2 bg-yellow-50 p-3 rounded border border-yellow-200"><i class="fa-solid fa-caret-right text-yellow-500 mt-1"></i> <span>${r}</span></li>`;
+            });
+
+            // Render Chart
+            const ctx = document.getElementById('scoreChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Score Percentage',
+                        data: actPcts,
+                        backgroundColor: '#4caf50',
+                        borderColor: '#2e7d32',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 100 }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // --- INIT ALL ---
+        window.onload = () => {
+            initAct1();
+            renderAct2();
+            initAct3();
+            initAct4();
+            initAct5();
+            initAct6();
+            initAct7();
+            initAct8();
+            initAct9();
+            initAct10();
+        };
+
+    </script>
+</body>
+</html>
